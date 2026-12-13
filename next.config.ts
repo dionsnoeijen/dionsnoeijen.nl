@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Statische site: Amplify serveert de map out/ zonder server.
+  output: "export",
+  // Een build naast de draaiende dev-server mag diens .next niet overschrijven.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   devIndicators: false,
   allowedDevOrigins: ["dionsnoeijen.polysynergy.home"],
   turbopack: {

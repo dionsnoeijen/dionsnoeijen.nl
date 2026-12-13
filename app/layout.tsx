@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, BBH_Bogle } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,17 +12,46 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const bbhSansBogle = BBH_Bogle({
+  weight: "400",
+  variable: "--font-bbh-sans-bogle",
+  subsets: ["latin"],
+});
+
+const beschrijving = "Dion Snoeijen, digital craftsman. Maker van PolySynergy en Zwaluw, schrijver van Door de weerstand.";
+
 export const metadata: Metadata = {
-  title: "Dion Snoeijen",
-  description: "Dion Snoeijen",
+  metadataBase: new URL("https://dionsnoeijen.nl"),
+  title: "Dion Snoeijen — Digital craftsman",
+  description: beschrijving,
+  openGraph: {
+    type: "website",
+    locale: "nl_NL",
+    url: "/",
+    siteName: "Dion Snoeijen",
+    title: "Dion Snoeijen — Digital craftsman",
+    description: beschrijving,
+  },
+  twitter: { card: "summary_large_image", title: "Dion Snoeijen — Digital craftsman", description: beschrijving },
+  icons: { icon: "/logo.svg" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#070708",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="nl"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bbhSansBogle.variable} h-full antialiased`}
     >
+      {/* Geen zichtbare scrollbalk: de scrolllijn in de HUD neemt die rol over. Inline, want Turbopack
+          serveert wijzigingen in globals.css soms verouderd. */}
+      <head>
+        <style>{"html{scrollbar-width:none}html::-webkit-scrollbar{display:none}@media (pointer:coarse){html{scroll-snap-type:y mandatory}.stop-snap{scroll-snap-align:start;scroll-snap-stop:always}}"}</style>
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
