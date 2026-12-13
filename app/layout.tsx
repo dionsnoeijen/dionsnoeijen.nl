@@ -21,6 +21,9 @@ const bbhSansBogle = BBH_Bogle({
 // Engels: de site wordt vooral gedeeld op X en LinkedIn.
 const beschrijving = "Dion Snoeijen, digital craftsman. Maker of PolySynergy, Zwaluw and CommonAI, author of Door de weerstand.";
 
+// Een gewone, vaste beeld-URL zonder hash-toevoeging, zodat X en anderen hem zonder omwegen ophalen.
+const deelbeeld = { url: "/deelbeeld.jpg", width: 1200, height: 630, alt: "Logo en naam van Dion Snoeijen, digital craftsman, met een gouden ring van oplichtende brokstukken in een kloof." };
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://dionsnoeijen.nl"),
   title: "Dion Snoeijen — Digital craftsman",
@@ -31,8 +34,9 @@ export const metadata: Metadata = {
     siteName: "Dion Snoeijen",
     title: "Dion Snoeijen — Digital craftsman",
     description: beschrijving,
+    images: [deelbeeld],
   },
-  twitter: { card: "summary_large_image", title: "Dion Snoeijen — Digital craftsman", description: beschrijving },
+  twitter: { card: "summary_large_image", title: "Dion Snoeijen — Digital craftsman", description: beschrijving, images: [deelbeeld] },
   icons: { icon: "/logo.svg" },
 };
 
