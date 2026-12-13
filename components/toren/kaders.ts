@@ -16,7 +16,7 @@ export const KADERS: Kader[][] = [
       regels: [
         "You describe in a chat what you want to make, or you add a drawing or photo. The assistant builds the model from real parts, each with dimensions and material. The shop drawing and parts list come from that same model. Underneath runs its own parametric CAD kernel on OpenCascade, which computes exactly the same in the browser and on the server.",
         "Zwaluw is for interior builders and fit-out companies: wall units, kitchens, counters, sports halls and wellness. In other words, for people who have to work out a customer request before the order is in.",
-        "It delivers a first design the same day. The parts list goes to your own costing as CSV, STEP and DXF go to your CAD package, and there is an image for the client. Checking dimensions, joints and load capacity stays with the craftsman, and your prices stay leading. Zwaluw is still in development.",
+        "It delivers a first design the same day. The parts list goes to your own costing as CSV, STEP and DXF go to your CAD package, and there is an image for the client. Checking dimensions, joints and load capacity stays with the craftsman, and your prices stay leading.",
       ],
     },
     {
