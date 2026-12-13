@@ -45,7 +45,7 @@ export default function Inhoud() {
         <h2 id="kamer-contact">Contact</h2>
         <blockquote><p>{CITAAT_CONTACT.citaat}</p><footer>{CITAAT_CONTACT.bron}</footer></blockquote>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={CONTACT.foto} alt="Portret van Dion Snoeijen" width={430} height={540} />
+        <img src={CONTACT.foto} alt="Portrait of Dion Snoeijen" width={430} height={540} />
         <address>
           {CONTACT.regels.filter((r) => r && !r.includes("@")).map((r) => <span key={r}>{r}<br /></span>)}
           {email && <a href={`mailto:${email}`}>{email}</a>}

@@ -140,7 +140,7 @@ export default function KaderOpen() {
   const x0 = -w / 2 + 0.16, top = h / 2;
   const registreer = (t: TroikaText | null) => { if (t && !tekst.current.includes(t)) tekst.current.push(t); };
   const lijnMat = () => <meshBasicMaterial color={GAAS_HEX} transparent depthTest={false} depthWrite={false} opacity={0} />;
-  const regels = kader.regels?.length ? kader.regels : kader.intro ? [] : ["Inhoud volgt."];
+  const regels = kader.regels?.length ? kader.regels : kader.intro ? [] : ["More soon."];
   const vw = w - 0.32, vh = (vw * 9) / 16;
   // Titel of logo, daaronder de video, dan de tekst.
   const videoTop = top - 0.82;
@@ -162,7 +162,7 @@ export default function KaderOpen() {
           <mesh renderOrder={21}><planeGeometry args={[w, 0.006]} />{lijnMat()}</mesh>
         </group>
         <Text ref={registreer} renderOrder={22} font={FONT} fontSize={0.06} letterSpacing={0.18} color={GAAS_HEX} anchorX="left" anchorY="top" position={[x0, top - 0.14, 0.01]} fillOpacity={0}>
-          {`KADER ${kader.code}`}
+          {`FRAME ${kader.code}`}
         </Text>
         {kader.logo && kader.woordmerk && <LogoVlak url={kader.logo} w={1.6} h={0.32} position={[x0, top - 0.36 - 0.14, 0.012]} links renderOrder={23} bovenop koppel={registreer} />}
         {/* Icoon en naam als lockup: zelfde middenlijn, icoon even hoog als de hoofdletters. */}
@@ -245,12 +245,12 @@ function VideoVlak({ src, versie, klaar, w, h, y, registreer }: { src: string; v
             </mesh>
           </group>
           <Text ref={registreer} renderOrder={23} font={FONT} fontSize={0.045} letterSpacing={0.22} color={GAAS_HEX} anchorX="center" anchorY="middle" position={[0, -0.2, 0.004]} fillOpacity={0}>
-            BEKIJK DE VIDEO
+            WATCH THE VIDEO
           </Text>
         </>
       ) : (
         <Text ref={registreer} renderOrder={23} font={FONT} fontSize={0.045} letterSpacing={0.18} color={GAAS_HEX} anchorX="center" anchorY="middle" position={[0, 0, 0.004]} fillOpacity={0}>
-          VIDEO VOLGT
+          VIDEO COMING SOON
         </Text>
       )}
     </group>

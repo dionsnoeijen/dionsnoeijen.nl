@@ -5,7 +5,7 @@
 export const SLIDE_B = 1280;
 export const SLIDE_H = 960;
 const STAP = 4.6; // seconden per stap
-const STAPPEN = ["IDEE", "ARCHITECTUUR", "FLOWS", "LOGICA", "VORMGEVING", "APPLICATIE"];
+const STAPPEN = ["IDEA", "ARCHITECTURE", "FLOWS", "LOGIC", "DESIGN", "APPLICATION"];
 const N = 80; // punten per vorm
 
 const GOUD = [255, 196, 92];
@@ -145,7 +145,7 @@ export function tekenOntwerp(ctx: CanvasRenderingContext2D, tijd: number) {
       ctx.beginPath(); ctx.moveTo(X(ax), Y(ay)); ctx.lineTo(X(bx), Y(ay)); ctx.lineTo(X(bx), Y(by)); ctx.stroke();
       if (label) { ctx.fillStyle = rgba(GOUD, 0.9 * laag); ctx.font = "600 22px ui-monospace, monospace"; ctx.fillText(label, X((ax + bx) / 2) - 16, Y(ay) - 12); }
     };
-    tak(0, 1, ""); tak(1, 2, "JA"); tak(1, 3, "NEE"); tak(2, 4, ""); tak(3, 4, "");
+    tak(0, 1, ""); tak(1, 2, "YES"); tak(1, 3, "NO"); tak(2, 4, ""); tak(3, 4, "");
     const [px, py, pb] = vakken[5];
     const regels = Math.floor(glad(0.3, 0.85, p) * 9);
     for (let r = 0; r < regels; r++) {

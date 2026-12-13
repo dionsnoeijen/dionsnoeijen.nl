@@ -65,7 +65,7 @@ export default function VideoModal() {
         />
         <button
           type="button"
-          aria-label="Sluiten"
+          aria-label="Close"
           onClick={() => setSrc(null)}
           className="absolute -top-10 right-0 flex h-8 w-8 items-center justify-center text-[#ecebe6] opacity-80 hover:opacity-100"
         >

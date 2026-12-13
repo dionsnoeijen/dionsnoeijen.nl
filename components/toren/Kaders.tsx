@@ -42,7 +42,7 @@ export default function Kaders() {
           return (
             <group key={kader.code} position={pos} rotation={[0, rotY, 0]}>
               <Text ref={registreer(i, 0.55)} font={FONT} fontSize={0.075} letterSpacing={0.18} color={GAAS_HEX} anchorX="left" anchorY="top" position={[x0, h / 2 - 0.14, 0.04]}>
-                {`KADER ${kader.code}`}
+                {`FRAME ${kader.code}`}
               </Text>
               {/* Een woordmerk vervangt de titel en staat groot in het midden; een los icoon vormt met de naam een lockup. */}
               {kader.logo && kader.woordmerk && <LogoVlak url={kader.logo} w={1.7} h={0.5} position={[0, 0, 0.04]} koppel={registreer(i, 1)} />}
@@ -61,7 +61,7 @@ export default function Kaders() {
               )}
               {!kader.intro && !kader.regels?.length && (
                 <Text ref={registreer(i, 0.4)} font={FONT} fontSize={0.07} letterSpacing={0.18} color={GAAS_HEX} anchorX="left" anchorY="bottom" position={[x0, -h / 2 + 0.16, 0.04]}>
-                  INHOUD VOLGT
+                  CONTENT FOLLOWS
                 </Text>
               )}
             </group>

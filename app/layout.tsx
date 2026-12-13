@@ -22,7 +22,7 @@ const bbhSansBogle = BBH_Bogle({
 const beschrijving = "Dion Snoeijen, digital craftsman. Maker of PolySynergy, Zwaluw and CommonAI, author of Door de weerstand.";
 
 // Een gewone, vaste beeld-URL zonder hash-toevoeging, zodat X en anderen hem zonder omwegen ophalen.
-const deelbeeld = { url: "/deelbeeld.jpg", width: 1200, height: 630, alt: "Logo en naam van Dion Snoeijen, digital craftsman, met een gouden ring van oplichtende brokstukken in een kloof." };
+const deelbeeld = { url: "/deelbeeld.jpg", width: 1200, height: 630, alt: "Logo and name of Dion Snoeijen, digital craftsman, with a golden ring of glowing fragments in a canyon." };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dionsnoeijen.nl"),
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   description: beschrijving,
   openGraph: {
     type: "website",
-    locale: "nl_NL",
+    locale: "en_US",
     siteName: "Dion Snoeijen",
     title: "Dion Snoeijen — Digital craftsman",
     description: beschrijving,
@@ -48,7 +48,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="nl"
+      lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${bbhSansBogle.variable} h-full antialiased`}
     >
       {/* Geen zichtbare scrollbalk: de scrolllijn in de HUD neemt die rol over. Inline, want Turbopack

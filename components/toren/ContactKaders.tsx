@@ -53,7 +53,7 @@ export default function ContactKaders() {
   const registreer = (t: Tekst | null) => { if (t && !teksten.current.includes(t)) teksten.current.push(t); };
   const vlak = (m: THREE.MeshBasicMaterial | null) => { if (m && !vlakken.current.includes(m)) vlakken.current.push(m); };
   const [A, B] = CONTACT_KADERS;
-  const regels = CONTACT.regels.length ? CONTACT.regels : ["Gegevens volgen"];
+  const regels = CONTACT.regels.length ? CONTACT.regels : ["Details to follow"];
   // Afbeelding vullend in het kader (object-fit: cover).
   const fotoBeeld = 1500 / 1125, kaderBeeld = A.w / A.h;
   const herhaal: [number, number] = kaderBeeld < fotoBeeld ? [kaderBeeld / fotoBeeld, 1] : [1, fotoBeeld / kaderBeeld];

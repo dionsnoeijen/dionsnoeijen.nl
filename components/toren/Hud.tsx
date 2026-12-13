@@ -172,8 +172,8 @@ export default function Hud() {
         style={!gestart && klinkt ? { animation: "geluid-wacht 2.4s ease-in-out infinite" } : undefined}
         data-geluid
         aria-pressed={klinkt && gestart}
-        aria-label={!gestart && klinkt ? "Geluid starten" : klinkt ? "Geluid uit" : "Geluid aan"}
-        title={!gestart && klinkt ? "Geluid starten" : klinkt ? "Geluid uit" : "Geluid aan"}
+        aria-label={!gestart && klinkt ? "Start sound" : klinkt ? "Sound off" : "Sound on"}
+        title={!gestart && klinkt ? "Start sound" : klinkt ? "Sound off" : "Sound on"}
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
