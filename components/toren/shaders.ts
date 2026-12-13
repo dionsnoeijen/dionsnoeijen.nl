@@ -86,6 +86,7 @@ const stukken = /* glsl */ `
   uniform float uIntro;
   // Bij het laden verschijnen de losse stukken snel na elkaar, elk op een eigen moment.
   uniform float uVerschijn;
+  uniform float uVlucht; // 0 = geen langsvliegende stukken (?schoon, voor een rustig deelbeeld)
   vec3 stukPos(vec3 p, float e) {
     float h = dot(aUit, vec3(0.31, 0.17, 0.23));
     float actief = step(1e-4, length(aDraai.xyz));
@@ -96,7 +97,7 @@ const stukken = /* glsl */ `
     // Bij het startbeeld drijft een klein deel van de stukken naar de camera toe en er rakelings langs,
     // telkens opnieuw: dat geeft diepte. Ze passeren naast de camera, niet erdoorheen.
     float kies = fract(sin(dot(aMidden, vec3(3.17, 7.71, 5.37))) * 9341.7);
-    if (actief > 0.5 && kies > 0.95 && uIntro > 0.001) {
+    if (actief > 0.5 && kies > 0.95 && uIntro > 0.001 && uVlucht > 0.5) {
       const vec3 CAM = vec3(38.4, -18.0, 105.2);
       vec3 naast = vec3(fract(kies * 71.3) - 0.5, fract(kies * 37.9) - 0.5, fract(kies * 53.1) - 0.5) * vec3(26.0, 16.0, 26.0);
       naast += normalize(naast + 1e-3) * 5.0;

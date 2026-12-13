@@ -43,6 +43,7 @@ const uniforms = {
   uVerschuif: { value: new THREE.Vector2() },
   uIntro: { value: 1 },
   uGolf0: { value: -1 },
+  uVlucht: { value: typeof window !== "undefined" && new URLSearchParams(window.location.search).has("schoon") ? 0 : 1 },
   uVerschijn: { value: 0 },
   uDag: { value: 1 },
   uOmgeving: { value: null as THREE.Texture | null },
