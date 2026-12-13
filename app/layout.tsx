@@ -28,7 +28,6 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "nl_NL",
-    url: "/",
     siteName: "Dion Snoeijen",
     title: "Dion Snoeijen — Digital craftsman",
     description: beschrijving,
