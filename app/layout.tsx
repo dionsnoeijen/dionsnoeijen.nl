@@ -18,7 +18,8 @@ const bbhSansBogle = BBH_Bogle({
   subsets: ["latin"],
 });
 
-const beschrijving = "Dion Snoeijen, digital craftsman. Maker van PolySynergy en Zwaluw, schrijver van Door de weerstand.";
+// Engels: de site wordt vooral gedeeld op X en LinkedIn.
+const beschrijving = "Dion Snoeijen, digital craftsman. Maker of PolySynergy, Zwaluw and CommonAI, author of Door de weerstand.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dionsnoeijen.nl"),
