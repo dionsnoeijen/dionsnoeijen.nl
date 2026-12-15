@@ -45,14 +45,14 @@ const U = {
   uZicht: { value: 0 },
 };
 
-function maakTexturen(img: HTMLImageElement) {
+function maakTexturen(img: HTMLImageElement, verhouding: number) {
   const maat = 512, rand = 96;
   const teken = (blur: number) => {
     const c = document.createElement("canvas");
     c.width = c.height = maat;
     const ctx = c.getContext("2d")!;
     if (blur > 0) ctx.filter = `blur(${blur}px)`;
-    const w = maat - rand * 2, h = (w * img.height) / img.width;
+    const w = maat - rand * 2, h = w / verhouding;
     ctx.drawImage(img, rand, (maat - h) / 2, w, h);
     if (blur > 0) { ctx.filter = `blur(${blur / 3}px)`; ctx.drawImage(img, rand, (maat - h) / 2, w, h); }
     const t = new THREE.CanvasTexture(c);
@@ -72,14 +72,23 @@ export default function IntroGL() {
   }), []);
 
   useEffect(() => {
-    const img = new Image();
-    img.src = "/logo.svg";
-    img.onload = () => {
-      // Het SVG heeft geen vulkleur: zwart op transparant is genoeg, we gebruiken alleen de alfa.
-      const [scherp, zacht] = maakTexturen(img);
-      U.uScherp.value = scherp;
-      U.uZacht.value = zacht;
-    };
+    // Het SVG heeft width="100%": zonder vaste maat geeft de browser wisselende afmetingen (het logo werd
+    // soms smaller). Daarom zetten we de maat zelf, uit de viewBox.
+    let url = "";
+    fetch("/logo.svg").then((r) => r.text()).then((svg) => {
+      const [, , vw, vh] = svg.match(/viewBox="([\d.\s-]+)"/)?.[1].trim().split(/\s+/).map(Number) ?? [0, 0, 440, 420];
+      const vast = svg.replace(/<svg([^>]*?)\swidth="[^"]*"/, "<svg$1").replace(/<svg([^>]*?)\sheight="[^"]*"/, "<svg$1").replace("<svg", `<svg width="${vw}" height="${vh}"`);
+      const img = new Image();
+      img.onload = () => {
+        // Het SVG heeft geen vulkleur: zwart op transparant is genoeg, we gebruiken alleen de alfa.
+        const [scherp, zacht] = maakTexturen(img, vw / vh);
+        U.uScherp.value = scherp;
+        U.uZacht.value = zacht;
+      };
+      url = URL.createObjectURL(new Blob([vast], { type: "image/svg+xml" }));
+      img.src = url;
+    }).catch(() => {});
+    return () => { if (url) URL.revokeObjectURL(url); };
   }, []);
 
   const vooruit = useMemo(() => new THREE.Vector3(), []);
