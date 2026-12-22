@@ -65,6 +65,8 @@ class Bouwer {
 
   // Vaste stukken (het landschap) doen niet mee met uiteenvallen.
   vast = false;
+  // Onzichtbaar bouwen: trekt wel dezelfde toevalsgetallen, zodat de rest van de wereld niet verschuift.
+  stil = false;
 
   nieuwStuk(midden: V3) {
     if (this.vast) {
@@ -98,6 +100,7 @@ class Bouwer {
 
   // Convex vlak in lokale coördinaten; uv in wereldeenheden, zodat het gaas overal even fijn is.
   vlak(m: THREE.Matrix4, pts: V3[], uvs: V2[], h: number) {
+    if (this.stil) return;
     this.m = m;
     const w = pts.map((p) => this.t(p));
     const a = new THREE.Vector3(...w[0]);
@@ -119,6 +122,7 @@ class Bouwer {
   }
 
   lijn(m: THREE.Matrix4, a: V3, b: V3, al: number) {
+    if (this.stil) return;
     this.m = m;
     this.lijnPos.push(...this.t(a), ...this.t(b));
     this.lijnAlpha.push(al, al);
@@ -295,7 +299,7 @@ export function kaderPlek(kamer: number, j: number) {
   const alleen = aantal % 2 === 1 && j % 2 === 1;
   const dy = rijen > 1 && !alleen ? (Math.floor(j / 2) === 0 ? 0.9 : -0.9) : 0;
   // Vier kaders hangen in de kamer, achter de (daar onderbroken) voorste pijlers.
-  const voor = rijen > 1 ? 4.5 : 8, opzij = (rijen > 1 ? 3.1 : 2.75) * kant;
+  const voor = rijen > 1 ? 4.5 : 7.3, opzij = (rijen > 1 ? 3.1 : 2.55) * kant;
   return {
     pos: [Math.sin(hk) * voor + Math.cos(hk) * opzij, kamerY(kamer) + (rijen > 1 ? 2.55 : 2.35) + dy, Math.cos(hk) * voor - Math.sin(hk) * opzij] as V3,
     rotY: hk - kant * 0.3,
@@ -357,7 +361,8 @@ export const KLOOF_AS = 0.38;
 // Hoekverschil, voor het vrijhouden van de zichtlijn naar elke kamer.
 const hoekAfstand = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
-export function bouwToren(seed = 7): TorenData {
+// hogeWanden: op een staand scherm kijk je veel hoger tegen de kloofwanden op; dan krijgen ze een extra verdieping.
+export function bouwToren(seed = 7, hogeWanden = false): TorenData {
   LOSSE_VLOER.length = 0;
   const rnd = mulberry32(seed);
   const b = new Bouwer(rnd);
@@ -451,7 +456,13 @@ export function bouwToren(seed = 7): TorenData {
         const a = hk + (k + 0.5) * ((Math.PI * 2) / n);
         const c: V3 = [Math.sin(a) * BREEDTE, y, Math.cos(a) * BREEDTE];
         b.steen(mat([c[0], y + 0.12, c[2]], [0, a, 0]), [0.8, 0.24, 0.8], 0.9);
-        for (let t = 0; t < 4; t++) b.kegel(mat([c[0], y + 0.24 + t * 1.25, c[2]], [0, a, 0]), 0.3 - t * 0.012, 0.29 - t * 0.012, 1.22, 10, 1);
+        // De twee zuilen recht voor de camera zijn afgebroken, anders staan ze voor de kaders.
+        const gebroken = k === 0 || k === n - 1;
+        for (let t = 0; t < 4; t++) {
+          b.stil = gebroken && (t === 1 || t === 2);
+          b.kegel(mat([c[0], y + 0.24 + t * 1.25, c[2]], [0, a, 0]), 0.3 - t * 0.012, 0.29 - t * 0.012, gebroken && t === 0 ? 0.45 : 1.22, 10, 1);
+          b.stil = false;
+        }
         b.steen(mat([c[0], y + 5.38, c[2]], [0, a, 0]), [0.85, 0.28, 0.85], 0.9);
       }
       for (let k = 0; k < n; k++) {
@@ -646,6 +657,7 @@ export function bouwToren(seed = 7): TorenData {
   const as = (ia: number) => -120 + (ia / NA) * 185;
   const lichtPos: number[] = [], lichtKleur: number[] = [], lichtRand: number[] = [];
   let molen = { pos: [0, 0, 0] as V3, rotY: 0 };
+  const wandVan = { vlak: b.midden.length, lijn: b.lijnMidden.length }, wandTot = { vlak: 0, lijn: 0, licht: 0 };
   const NEON: V3[] = [[0.25, 1, 0.95], [1, 0.3, 0.85], [1, 0.72, 0.3], [0.6, 0.45, 1], [0.4, 0.8, 1]];
 
   // Rechts: de berg als steile wand van opgestapelde rotsmassa's met uitstekende plateaus.
@@ -991,6 +1003,8 @@ export function bouwToren(seed = 7): TorenData {
     }
   }
 
+  wandTot.vlak = b.midden.length; wandTot.lijn = b.lijnMidden.length; wandTot.licht = lichtPos.length;
+
   // Rotsnaalden in de kloof: gestapelde blokken, smaller naar boven, met bomen op de top.
   const vrij = (x: number, z: number, y0: number, y1: number) => {
     const a = Math.atan2(x, z), r = Math.hypot(x, z);
@@ -1123,6 +1137,23 @@ export function bouwToren(seed = 7): TorenData {
       dPos.set([Math.sin(a) * r, 22 - rnd() * 95, Math.cos(a) * r], i * 3);
       dRand.set([rnd(), rnd(), rnd(), -1], i * 4);
     }
+  }
+
+  if (hogeWanden) {
+    // Kopie van het bovenste deel van beide wanden, er bovenop gezet. Pas hier, zodat de toevalsgetallen gelijk blijven.
+    const OP = 59, VAN = -20;
+    const vrijVanMolen = (x: number, y: number, z: number) => Math.hypot(x - molen.pos[0], z - molen.pos[2]) > 16 || y > -6;
+    const kopie = (van: number, tot: number, midden: number[], drie: number[][], anders: [number[], number][]) => {
+      for (let i = van; i < tot; i += 3) {
+        if (midden[i + 1] < VAN || !vrijVanMolen(midden[i], midden[i + 1], midden[i + 2])) continue;
+        const v = i / 3;
+        for (const l of drie) l.push(l[i], l[i + 1] + OP, l[i + 2]);
+        for (const [l, n] of anders) for (let k = 0; k < n; k++) l.push(l[v * n + k]);
+      }
+    };
+    kopie(wandVan.vlak, wandTot.vlak, b.midden, [b.pos, b.midden], [[b.norm, 3], [b.uv, 2], [b.helder, 1], [b.uit, 3], [b.draai, 4]]);
+    kopie(wandVan.lijn, wandTot.lijn, b.lijnMidden, [b.lijnPos, b.lijnMidden], [[b.lijnAlpha, 1], [b.lijnUit, 3], [b.lijnDraai, 4]]);
+    kopie(0, wandTot.licht, lichtPos, [lichtPos], [[lichtKleur, 3], [lichtRand, 1]]);
   }
 
   return {

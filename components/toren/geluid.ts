@@ -1,5 +1,5 @@
 // Ambient-geluid, volledig in de browser gemaakt (Web Audio, geen bestanden):
-// een zachte pad van zuivere tonen, wind die meebeweegt met scrollen, af en toe een klokje met echo, en een miauw.
+// diepe lucht zonder toonhoogte, wind die meebeweegt met scrollen, af en toe een klokje met echo, en een miauw.
 
 type Klank = {
   ctx: AudioContext;
@@ -20,7 +20,7 @@ let stil = false;
 const G = globalThis as unknown as { __klank?: Klank };
 if (G.__klank) { window.clearTimeout(G.__klank.klokTimer); G.__klank.ctx.close().catch(() => {}); G.__klank = undefined; }
 
-const pentatoniek = [659.25, 739.99, 880, 987.77, 1108.73, 1318.51];
+const pentatoniek = [329.63, 369.99, 440, 493.88, 554.37, 659.25];
 
 function maak(): Klank {
   const ctx = new AudioContext();
@@ -41,34 +41,34 @@ function maak(): Klank {
   echo.connect(vertraging).connect(echoFilter).connect(terug).connect(vertraging);
   echoFilter.connect(uit);
 
-  // Drone: drie licht ontstemde tonen door een langzaam ademend laagdoorlaatfilter.
+  // Ondergrond: diepe, warme lucht (bruine ruis) die traag aanzwelt en wegzakt. Bewust zonder toonhoogte:
+  // een doorlopende toon gaat na een minuut irriteren.
   const filter = ctx.createBiquadFilter();
   filter.type = "lowpass";
-  filter.frequency.value = 900;
-  filter.Q.value = 0.7;
+  filter.frequency.value = 260;
+  filter.Q.value = 0.3;
   filter.connect(uit);
-  // Zachte pad van zuivere tonen (A2, E3, A3, C#4), elk met een eigen trage zwelling, zonder zoem.
-  for (const [f, type, g, adem] of [[110, "sine", 0.07, 0.031], [164.81, "sine", 0.05, 0.023], [220, "triangle", 0.025, 0.017], [277.18, "sine", 0.018, 0.041]] as const) {
-    const o = ctx.createOscillator();
-    o.type = type;
-    o.frequency.value = f;
-    const og = ctx.createGain();
-    og.gain.value = g;
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = adem;
-    const lfoDiepte = ctx.createGain();
-    lfoDiepte.gain.value = g * 0.6;
-    lfo.connect(lfoDiepte).connect(og.gain);
-    o.connect(og).connect(filter);
-    o.start();
-    lfo.start();
-  }
-  const adem = ctx.createOscillator();
-  adem.frequency.value = 0.05;
-  const ademDiepte = ctx.createGain();
-  ademDiepte.gain.value = 250;
-  adem.connect(ademDiepte).connect(filter.frequency);
-  adem.start();
+  const diepBuf = ctx.createBuffer(1, ctx.sampleRate * 8, ctx.sampleRate);
+  const dd = diepBuf.getChannelData(0);
+  for (let i = 0, v = 0; i < dd.length; i++) { v = (v + 0.02 * (Math.random() * 2 - 1)) / 1.02; dd[i] = v * 3.5; }
+  // Begin en eind in elkaar laten overlopen, anders tikt de lus.
+  const naad = ctx.sampleRate;
+  for (let i = 0; i < naad; i++) { const f = i / naad, e = dd.length - naad + i; dd[e] = dd[e] * Math.sqrt(1 - f) + dd[i] * Math.sqrt(f); }
+  const diep = ctx.createBufferSource();
+  diep.buffer = diepBuf;
+  diep.loop = true;
+  diep.loopStart = 1;
+  diep.loopEnd = 8;
+  const diepG = ctx.createGain();
+  diepG.gain.value = 0.1;
+  const zwel = ctx.createOscillator();
+  zwel.frequency.value = 0.04;
+  const zwelDiepte = ctx.createGain();
+  zwelDiepte.gain.value = 0.05;
+  zwel.connect(zwelDiepte).connect(diepG.gain);
+  zwel.start();
+  diep.connect(diepG).connect(filter);
+  diep.start();
 
   // Wind: ruis door een smal bandfilter dat langzaam verschuift.
   const ruis = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
@@ -101,17 +101,17 @@ function maak(): Klank {
       o.frequency.value = pentatoniek[Math.floor(Math.random() * pentatoniek.length)];
       const g = ctx.createGain();
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.03, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+      g.gain.linearRampToValueAtTime(0.014, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
       o.connect(g);
       g.connect(echo);
       g.connect(uit);
       o.start(t);
-      o.stop(t + 2.5);
+      o.stop(t + 3.3);
     }
-    klank.klokTimer = window.setTimeout(klok, 4000 + Math.random() * 7000);
+    klank.klokTimer = window.setTimeout(klok, 12000 + Math.random() * 18000);
   };
-  klank.klokTimer = window.setTimeout(klok, 3000);
+  klank.klokTimer = window.setTimeout(klok, 8000);
   return klank;
 }
 
@@ -140,7 +140,7 @@ export const geluid = {
   stuur(snelheid: number, gedempt: number) {
     if (!k || !aan) return;
     const t = k.ctx.currentTime;
-    k.filter.frequency.setTargetAtTime((900 + snelheid * 1400) * (1 - gedempt * 0.55), t, 0.3);
+    k.filter.frequency.setTargetAtTime((260 + snelheid * 500) * (1 - gedempt * 0.55), t, 0.3);
     k.wind.gain.setTargetAtTime((0.022 + snelheid * 0.05) * (1 - gedempt * 0.7), t, 0.3);
   },
   // Het geheime akkoord: vier tonen die aanzwellen en in de echo uitklinken.

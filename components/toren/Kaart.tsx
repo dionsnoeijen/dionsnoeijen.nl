@@ -112,8 +112,10 @@ const frag = /* glsl */ `
     kleur = mix(kleur, vec3(1.0, 0.9, 0.65), smoothstep(0.0, 4.0, vEnergie) * 0.7);
     // Gloed van de lavabol: rood-oranje dichtbij, naar goud verderop.
     vec3 lava = mix(vec3(1.0, 0.55, 0.15), vec3(1.0, 0.28, 0.08), smoothstep(0.4, 1.0, vBol));
-    kleur = mix(kleur, lava, clamp(vBol, 0.0, 1.0) * 0.7);
+    kleur = mix(kleur, lava, clamp(vBol * 1.3, 0.0, 1.0) * 0.9);
     float sterk = (0.95 + vBol * 0.35 + min(vEnergie, 3.0) * 0.45) * mix(0.32, 1.0, vTop) * vRand;
+    // Onder de bol gloeit het veld, maar het brandt niet uit tot wit.
+    sterk = min(sterk, mix(2.4, 0.62, clamp(vBol * 2.0, 0.0, 1.0)));
     gl_FragColor = vec4(kleur * sterk * plak, 1.0);
   }
 `;

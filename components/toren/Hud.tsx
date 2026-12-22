@@ -15,6 +15,15 @@ function figuur(stop: number) {
   return `FIG. ${pad(stop)} — ${KAMERS[stop - 1].label}`;
 }
 
+// Naar een andere stop, met dezelfde maat als de scrollruimte in page.tsx.
+function gaNaar(richting: number) {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const ankers = [...document.querySelectorAll<HTMLElement>(".stop-snap")].map((a) => a.offsetTop);
+  const nu = Math.round(toren.doel);
+  const doel = ankers[Math.min(ankers.length - 1, Math.max(0, nu + richting))];
+  window.scrollTo({ top: Math.min(max, doel), behavior: "smooth" });
+}
+
 const Hoek = ({ className }: { className: string }) => <div className={`absolute h-3 w-3 border-[var(--foreground)] ${className}`} />;
 
 export default function Hud() {
@@ -31,6 +40,10 @@ export default function Hud() {
   const waarde = useRef<HTMLSpanElement>(null);
   const stops = useRef<(HTMLDivElement | null)[]>([]);
   const citaat = useRef<HTMLDivElement>(null);
+  const hint = useRef<HTMLDivElement>(null);
+  const kaderHint = useRef<HTMLParagraphElement>(null);
+  const omhoog = useRef<HTMLButtonElement>(null);
+  const omlaag = useRef<HTMLButtonElement>(null);
   const citaatGloed = useRef<HTMLDivElement>(null);
   const citaatTekst = useRef<HTMLParagraphElement>(null);
   const citaatBron = useRef<HTMLParagraphElement>(null);
@@ -43,7 +56,17 @@ export default function Hud() {
       for (const t of ["pointerdown", "keydown", "touchend"]) window.removeEventListener(t, start);
     };
     for (const t of ["pointerdown", "keydown", "touchend"]) window.addEventListener(t, start);
-    return () => { for (const t of ["pointerdown", "keydown", "touchend"]) window.removeEventListener(t, start); };
+    // Sommige browsers staan geluid meteen toe (bijvoorbeeld bij een vaker bezochte site): dan niet op een klik wachten.
+    const proef = new AudioContext();
+    const kijk = window.setTimeout(() => {
+      if (proef.state === "running" && wil.current && !geluid.aan) { geluid.zet(true); setGestart(true); }
+      proef.close().catch(() => {});
+    }, 600);
+    return () => {
+      window.clearTimeout(kijk);
+      if (proef.state !== "closed") proef.close().catch(() => {});
+      for (const t of ["pointerdown", "keydown", "touchend"]) window.removeEventListener(t, start);
+    };
   }, []);
 
   useEffect(() => {
@@ -64,6 +87,16 @@ export default function Hud() {
         const y = toren.camera.position.y;
         // Bij contact een knipoog naar het adres: de coördinaten van Veldhoven.
         hoogte.current.textContent = stop >= STOPS - 1 ? "51.42° N · 5.40° E — VELDHOVEN" : `EL. ${y < 0 ? "−" : "+"}${Math.abs(y).toFixed(2)}`;
+      }
+      // De uitleg hoe je verder komt staat alleen op het startbeeld en wijkt zodra je beweegt.
+      if (hint.current) hint.current.style.opacity = String(toren.klaar ? Math.max(0, 1 - toren.u / 0.15) : 0);
+      if (kaderHint.current) kaderHint.current.style.opacity = !toren.ooitOpen && stop >= 1 && stop <= KAMERS.length ? "1" : "0";
+      const dicht = toren.openF > 0.05;
+      for (const [k, weg] of [[omhoog.current, stop <= 0], [omlaag.current, stop >= STOPS - 1]] as const) {
+        if (!k) continue;
+        k.disabled = weg || dicht;
+        k.style.pointerEvents = weg || dicht ? "none" : "auto";
+        k.style.opacity = weg ? "0.2" : "0.9";
       }
       if (stop !== laatsteStop) {
         laatsteStop = stop;
@@ -113,7 +146,7 @@ export default function Hud() {
       <Hoek className="bottom-4 left-4 border-b border-l" />
       <Hoek className="bottom-4 right-4 border-b border-r" />
 
-      <div ref={naam} className="absolute left-5 top-6 flex items-center gap-3 leading-[1.6] sm:left-9 sm:top-8 sm:gap-4" style={{ opacity: 0 }}>
+      <div ref={naam} className="absolute left-5 top-6 flex items-center gap-3 leading-[1.6] sm:left-9 sm:top-8 sm:gap-4" style={{ opacity: 0, textShadow: "0 0 8px #000, 0 0 18px #000" }}>
         <div
           className="h-[38px] w-[40px] shrink-0"
           style={{ WebkitMask: 'url("/logo.svg") center / contain no-repeat', mask: 'url("/logo.svg") center / contain no-repeat', background: "currentColor" }}
@@ -129,7 +162,11 @@ export default function Hud() {
       {/* Donkere gloed onder het citaat, zodat de tekst loskomt van de witte lijnen van de toren. */}
       <div ref={citaatGloed} className="pointer-events-none absolute inset-x-0 bottom-0 h-[42vh]" style={{ opacity: 0, background: "radial-gradient(ellipse 60% 70% at 50% 100%, rgba(3,4,8,0.92) 0%, rgba(3,4,8,0.7) 40%, rgba(3,4,8,0) 100%)" }} />
       {/* Het citaat van de kamer, onderin gecentreerd, met de denker kleiner eronder. */}
-      <div ref={citaat} className="absolute bottom-16 left-5 right-5 mx-auto max-w-[40rem] text-center normal-case sm:bottom-20" style={{ opacity: 0, textShadow: "0 0 12px rgba(0,0,0,0.95), 0 0 28px rgba(0,0,0,0.8)" }}>
+      <div ref={citaat} className="absolute bottom-20 left-5 right-5 mx-auto max-w-[40rem] text-center normal-case sm:bottom-20" style={{ opacity: 0, textShadow: "0 0 12px rgba(0,0,0,0.95), 0 0 28px rgba(0,0,0,0.8)" }}>
+        <p ref={kaderHint} className="mb-5 text-[11px] uppercase tracking-[0.28em] transition-opacity duration-500 sm:absolute sm:inset-x-0 sm:top-full sm:mb-0 sm:mt-[32px] sm:text-[10px]" style={{ opacity: 0 }}>
+          <span className="hint-veeg">Tap a frame to open it</span>
+          <span className="hint-scroll">Click a frame to open it</span>
+        </p>
         <p ref={citaatTekst} className="text-[17px] font-light leading-[1.45] tracking-[0.01em] sm:text-[22px]" style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif" }} />
         <p ref={citaatBron} className="mt-3 text-[9px] uppercase tracking-[0.32em] opacity-80 sm:text-[10px]" />
       </div>
@@ -158,6 +195,31 @@ export default function Hud() {
           <span ref={waarde} className="ml-1.5 text-[8px] tracking-[0.1em] opacity-80">0.00</span>
         </div>
       </div>
+
+      {/* Hoe je verder komt: een vinger-stip die omhoog veegt op een telefoon, omlaag loopt bij een muis. */}
+      <div ref={hint} className="absolute inset-x-0 bottom-[13svh] flex flex-col items-center gap-4 text-[12px] tracking-[0.28em] sm:bottom-[7svh] sm:text-[10px]" style={{ opacity: 0, textShadow: "0 0 10px #000, 0 0 22px #000" }}>
+        <div className="hint-baan relative h-14 w-6 rounded-full border border-current/60 bg-black/40 sm:h-10 sm:w-5">
+          <span className="hint-stip absolute left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-current" />
+        </div>
+        <span className="hint-veeg">Swipe up to explore</span>
+        <span className="hint-scroll">Scroll to explore</span>
+      </div>
+      {/* Knoppen omhoog en omlaag op touch, voor wie niet op het idee komt om te vegen. */}
+      <div className="hud-knoppen absolute bottom-6 right-7 gap-2">
+        {([[-1, omhoog, "Previous floor", "M6 14l6-6 6 6"], [1, omlaag, "Next floor", "M6 10l6 6 6-6"]] as const).map(([r, ref, label, d]) => (
+          <button key={r} ref={ref} type="button" aria-label={label} onClick={(e) => { e.stopPropagation(); gaNaar(r); }}
+            className="flex h-10 w-10 items-center justify-center border border-current/40 bg-black/50">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+          </button>
+        ))}
+      </div>
+      <style>{`
+        .hud-knoppen, .hint-veeg { display: none; }
+        .hint-stip { animation: hint-omlaag 2.2s ease-in-out infinite; }
+        @media (pointer: coarse) { .hud-knoppen { display: flex; } .hint-veeg { display: inline; } .hint-scroll { display: none; } .hint-stip { animation-name: hint-omhoog; } }
+        @keyframes hint-omhoog { 0% { top: 74%; opacity: 0; } 20% { top: 74%; opacity: 1; } 70% { top: 12%; opacity: 1; } 100% { top: 12%; opacity: 0; } }
+        @keyframes hint-omlaag { 0% { top: 12%; opacity: 0; } 20% { top: 12%; opacity: 1; } 70% { top: 68%; opacity: 1; } 100% { top: 68%; opacity: 0; } }
+      `}</style>
 
       <div className="absolute bottom-8 left-9"><span ref={fig}>FIG. 00 — HOME</span></div>
       {/* Geluid rechtsboven, als icoon. Standaard aan: het start bij de eerste klik, tik of toets, eerder mag een browser niet. */}

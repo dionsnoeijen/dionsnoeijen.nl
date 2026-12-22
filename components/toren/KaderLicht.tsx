@@ -156,7 +156,9 @@ export default function KaderLicht() {
       const s = (hh + MARGE * 2) / (h + MARGE * 2);
       m.scale.y = s;
       m.position.y = h / 2 - hh / 2;
-      const doel = over || (geopend && toren.open >= 0) ? 1 : 0;
+      // Tot het eerste kader open is geweest, ademen de randen zacht: hier kun je op tikken.
+      const wenk = it.open && !toren.ooitOpen ? 0.22 + 0.22 * Math.sin(clock.getElapsedTime() * 2.2) : 0;
+      const doel = over || (geopend && toren.open >= 0) ? 1 : wenk;
       aan.current[i] += (doel - aan.current[i]) * Math.min(1, dt * (over ? 2.2 : 1.4));
       const u = materialen[i].uniforms;
       u.uTime.value = clock.getElapsedTime();

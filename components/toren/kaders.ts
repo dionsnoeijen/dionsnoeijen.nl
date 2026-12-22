@@ -1,7 +1,9 @@
+import type { Tekening } from "./KaderTekening";
+
 // Inhoud per kamer. Alleen wat vaststaat; de rest vullen we samen met Dion in.
 // intro: vette openingszin; regels: alinea's; logo/video: paden onder public/. Zolang videoKlaar niet
-// aan staat, toont het kader een gereserveerd videovlak. woordmerk: het logo bevat de naam en vervangt de titel.
-export interface Kader { code: string; titel: string; intro?: string; regels?: string[]; logo?: string; video?: string; videoKlaar?: boolean; videoVersie?: number; woordmerk?: boolean; slides?: "ontwerp"; beeld?: string; link?: { label: string; url: string } }
+// aan staat, toont het kader een gereserveerd videovlak. tekening: lijntekening op het gesloten kader. woordmerk: het logo bevat de naam en vervangt de titel.
+export interface Kader { code: string; titel: string; intro?: string; regels?: string[]; logo?: string; video?: string; videoKlaar?: boolean; videoVersie?: number; woordmerk?: boolean; slides?: "ontwerp"; beeld?: string; tekening?: Tekening; link?: { label: string; url: string } }
 
 export const KADERS: Kader[][] = [
   [
@@ -31,26 +33,26 @@ export const KADERS: Kader[][] = [
   ],
   [
     {
-      code: "02.A", titel: "Podcasts", beeld: "/podcast/still-neutraal.jpg",
+      code: "02.A", titel: "Podcasts", tekening: "podcast", beeld: "/podcast/still-neutraal.jpg",
       intro: "De Oneerlijke Voorsprong (The Unfair Advantage) is my podcast: conversations about AI and what you can already do with it today. In Dutch.",
       regels: ["For example episode #003, \u201cStop met klikken: AI die je software voor je bestuurt\u201d (Stop clicking: AI that runs your software for you)."],
       link: { label: "WATCH ON YOUTUBE \u2192", url: "https://www.youtube.com/@deoneerlijkevoorsprong" },
     },
     {
-      code: "02.B", titel: "Door de weerstand",
+      code: "02.B", titel: "Door de weerstand", tekening: "boek",
       intro: "My book about the move from developer to AI expert: not because I wanted to so badly, but because I had to.",
       regels: ["It is about what that change does to you, and about how companies can deal with it themselves. It is in Dutch. Want to read it? Ask me and you'll get a copy."],
       link: { label: "REQUEST THE BOOK \u2192", url: "mailto:dion@polysynergy.com?subject=Door%20de%20weerstand" },
     },
     {
-      code: "02.C", titel: "Designer", slides: "ontwerp",
+      code: "02.C", titel: "Designer", tekening: "ontwerp", slides: "ontwerp",
       intro: "Many people know me as an entrepreneur and developer. But I have never been easy to pin down: I am just as much a designer.",
       regels: ["I design everything myself: the architecture of an application, the flows, the logic and the visual design. From the first idea to the software people use."],
     },
   ],
   [
     {
-      code: "03.A", titel: "Courses",
+      code: "03.A", titel: "Courses", tekening: "cursus",
       intro: "I come to your company and we work on your own challenges, not on textbook examples.",
       regels: [
         "AI-assisted development: building faster and better with AI next to you in the editor.",
@@ -61,7 +63,7 @@ export const KADERS: Kader[][] = [
       link: { label: "ASK ABOUT A COURSE \u2192", url: "mailto:dion@polysynergy.com?subject=Course" },
     },
     {
-      code: "03.B", titel: "Speaking", regels: ["Invite me."],
+      code: "03.B", titel: "Speaking", tekening: "spreken", regels: ["Invite me."],
       link: { label: "INVITE ME \u2192", url: "mailto:dion@polysynergy.com?subject=Speaking" },
     },
   ],

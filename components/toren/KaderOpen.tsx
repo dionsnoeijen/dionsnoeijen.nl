@@ -44,6 +44,7 @@ export default function KaderOpen() {
       if (toren.open < 0) {
         if (toren.kaderOnder < 0) return;
         toren.open = toren.kaderOnder;
+        toren.ooitOpen = true;
         toren.lees = toren.leesDoel = 0;
         toren.paneelH = OPEN_H;
         setIndex(toren.open);

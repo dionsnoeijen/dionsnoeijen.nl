@@ -211,7 +211,13 @@ export default function Stralen() {
     g.get("uBlok")!.value = w.glitchBlok;
     g.get("uScroll")!.value = scrollF.current * w.glitchScroll + toren.puls * 2.5;
 
-    schifting.current?.offset.set(w.schiftingAan ? w.schifting : 0, w.schiftingAan ? w.schifting * 0.7 : 0);
+    // Kleurranden: in rust alleen aan de uiterste beeldrand; bij een glitch of snel scrollen trekken ze naar binnen.
+    const onrust = Math.min(1, Math.max(aan * sterk * 1.6, scrollF.current, toren.puls));
+    if (schifting.current) {
+      const s = w.schiftingAan ? w.schifting * (0.6 + 0.4 * onrust) : 0;
+      schifting.current.offset.set(s, s * 0.7);
+      schifting.current.modulationOffset = 0.85 - 0.35 * onrust;
+    }
     e.bc.brightness = w.helderheid;
     e.bc.contrast = w.contrast;
     e.bc.blendMode.opacity.value = w.bcAan ? 1 : 0;
@@ -241,7 +247,7 @@ export default function Stralen() {
         <EffectComposer multisampling={0} autoClear={false}>
           <GodRays ref={stralen} sun={zon} samples={48} density={0.94} decay={0.93} weight={0.75} exposure={0.55} clampMax={1} kernelSize={KernelSize.SMALL} blur />
           <Bloom ref={bloom} mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.33} intensity={3} radius={0.84} />
-          <ChromaticAberration ref={schifting} blendFunction={BlendFunction.NORMAL} offset={ABERRATIE} radialModulation modulationOffset={0.5} />
+          <ChromaticAberration ref={schifting} blendFunction={BlendFunction.NORMAL} offset={ABERRATIE} radialModulation modulationOffset={0.85} />
           <primitive object={fx.glitch} dispose={null} />
           <primitive object={fx.bc} dispose={null} />
           <primitive object={fx.hs} dispose={null} />

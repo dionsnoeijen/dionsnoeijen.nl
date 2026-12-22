@@ -74,7 +74,7 @@ if (typeof window !== "undefined") {
 }
 
 function Constructie() {
-  const data = useMemo(() => bouwToren(7), []);
+  const data = useMemo(() => bouwToren(7, window.innerWidth / window.innerHeight < 0.9), []);
   const lijnGeo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(data.lijnPos, 3));

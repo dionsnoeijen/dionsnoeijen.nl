@@ -13,6 +13,7 @@ export default function Laden() {
   useEffect(() => { voortgang.current = progress / 100; }, [progress]);
   const lijn = useRef<HTMLDivElement>(null);
   const geheel = useRef<HTMLDivElement>(null);
+  const balk = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -28,6 +29,8 @@ export default function Laden() {
       if (lijn.current) lijn.current.style.transform = `scaleX(${getoond})`;
       if (toren.klaar && getoond > 0.995) {
         if (klaarSinds < 0) klaarSinds = nu;
+        // De balk gaat als eerste weg, nog voor de naam verschijnt.
+        if (balk.current) balk.current.style.opacity = String(Math.max(0, 1 - (nu - klaarSinds) / 200));
         const f = Math.min(1, Math.max(0, (nu - klaarSinds - 250) / 600));
         if (geheel.current) geheel.current.style.opacity = String(1 - f);
         if (f >= 1) {
@@ -54,7 +57,8 @@ export default function Laden() {
         ))}
         <div className="absolute inset-0" style={{ ...MASKER, background: "#ecebe6" }} />
       </div>
-      <div className="relative mt-[22vh] h-px w-[min(28vw,360px)] overflow-hidden bg-[var(--foreground)]/10">
+      {/* Onder de naam en ondertitel, zodat hij er nooit doorheen loopt. */}
+      <div ref={balk} className="relative mt-[34vh] h-px w-[min(28vw,360px)] overflow-hidden bg-[var(--foreground)]/10">
         <div
           ref={lijn}
           className="absolute inset-0 origin-left bg-[var(--foreground)]"

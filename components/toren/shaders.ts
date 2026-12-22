@@ -1,3 +1,5 @@
+import { kamerKleurGlsl } from "./kamerKleur";
+
 // Uitvoer schoonmaken: NaN wordt zwart, oneindig wordt begrensd. Een enkele ongeldige pixel
 // kan anders via de bloom in de nabewerking het hele beeld laten flitsen.
 const schoon = /* glsl */ `
@@ -157,9 +159,11 @@ export const lijnVert = /* glsl */ `
   varying float vA;
   varying float vGoudL;
   varying float vGolf;
+  varying vec3 vTint;
   ${diepte}
   ${stukken}
   ${atmosfeer}
+  ${kamerKleurGlsl}
   void main() {
     float e = stukE();
     vec3 p = stukPos(position, e);
@@ -172,6 +176,11 @@ export const lijnVert = /* glsl */ `
     float o = onscherpVoor(d);
     vA = aAlpha * mistVoor(d) * smoothstep(1.2, 4.0, d) / (1.0 + o * o * 4.0);
     vA *= 1.0 - mistDicht((modelMatrix * vec4(p, 1.0)).xyz, d) * 0.9;
+    // In de kamers dragen alleen de lijnen dichtbij; verder weg en op andere verdiepingen worden ze stil.
+    vec3 wL = (modelMatrix * vec4(p, 1.0)).xyz;
+    float los = step(1e-4, length(aDraai.xyz)) * (1.0 - uIntro);
+    vA *= mix(1.0, 0.62 * inBeeld(wL, d), los);
+    vTint = mix(vec3(1.0), kamerKleur(wL.y) * 1.25, los * 0.45);
     vGoudL = step(0.875, fract(sin(dot(aMidden, vec3(17.13, 31.71, 11.37))) * 43758.5453)) * step(1e-4, length(aDraai.xyz));
   }
 `;
@@ -182,9 +191,10 @@ export const lijnFrag = /* glsl */ `
   varying float vA;
   varying float vGoudL;
   varying float vGolf;
+  varying vec3 vTint;
   void main() {
     // Gouden blokken krijgen een dunne warme rand in plaats van een witte.
-    vec3 k = mix(uKleur, vec3(1.0, 0.8, 0.45), vGoudL) * mix(1.0, 0.45, vGoudL);
+    vec3 k = mix(uKleur * vTint, vec3(1.0, 0.8, 0.45), vGoudL) * mix(1.0, 0.45, vGoudL);
     // De golf vanaf het logo laat de randen even warm oplichten.
     k = mix(k, vec3(1.0, 0.82, 0.5) * 1.6, vGolf * 0.7);
     gl_FragColor = schoon(vec4(k * min(vA * 1.8 * (1.0 + vGolf), 1.0 + vGolf), 1.0));
@@ -208,6 +218,7 @@ export const vlakVert = /* glsl */ `
     // Ongeveer een op de acht losse stukken is van goud.
     vGoud = step(0.875, fract(sin(dot(aMidden, vec3(17.13, 31.71, 11.37))) * 43758.5453)) * step(1e-4, length(aDraai.xyz));
     vH = aHelder;
+    vGoud *= step(0.2, aHelder);   // de panelen van de kaders blijven donker
     float e = stukE();
     vec3 p = stukPos(position, e);
     vN = normalize(mat3(modelMatrix) * draaiRond(normal, stukAs(), stukHoek(e)));
@@ -238,8 +249,10 @@ export const vlakFrag = /* glsl */ `
   varying float vGoud;
   uniform sampler2D uOmgeving;
   uniform float uOmgevingAan;
+  uniform float uIntro;
   ${diepte}
   ${atmosfeer}
+  ${kamerKleurGlsl}
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float ruis(float x) {
@@ -288,7 +301,12 @@ export const vlakFrag = /* glsl */ `
     float kamer = clamp(floor(-(vW.y - 3.0) / 14.0 + 0.5), 0.0, 3.0);
     vec3 naarLamp = vec3(0.0, -kamer * 14.0 + 4.0, 0.0) - vW;
     float lamp = smoothstep(0.0, 0.9, dot(nz, normalize(naarLamp))) / (1.0 + dot(naarLamp, naarLamp) * 0.025);
-    float toon = pow(clamp(zon * 0.95 + lamp * 1.05, 0.0, 1.0), 1.45);
+    // Eén lichtbron per kamer: in de toren wint de lamp in het midden, het licht van buiten wijkt.
+    float inKamer = (1.0 - vVast) * (1.0 - uIntro);
+    float beeld = mix(1.0, inBeeld(vW, vD), inKamer);
+    float lampK = lamp * mix(1.05, 1.9, inKamer);
+    float toon = pow(clamp(zon * mix(0.95, 0.4, inKamer) + lampK, 0.0, 1.0), 1.45);
+    vec3 eigen = kamerKleur(vW.y);
     // Randlicht van het tegenlicht: randen die naar het licht staan terwijl je ertegenin kijkt.
     float rand = pow(1.0 - ndv, 2.5) * smoothstep(-0.1, -0.7, dot(v, TEGENLICHT)) * smoothstep(-0.2, 0.5, dot(nz, TEGENLICHT));
 
@@ -298,8 +316,8 @@ export const vlakFrag = /* glsl */ `
     vec2 st = vec2(dot(vW, T), dot(vW, B));
     float g = arcering(st, toon);
     g = mix(g, toon * 0.3, clamp(o * 1.3, 0.0, 1.0));            // buiten focus vervaagt de arcering
-    float licht = mix(0.55, 1.0, smoothstep(-55.0, 16.0, vW.y));
-    float sterkte = g * 1.25 * licht * vH * mistVoor(vD) / (1.0 + o * o * 1.5);
+    float licht = mix(mix(0.55, 1.0, smoothstep(-55.0, 16.0, vW.y)), 1.0, inKamer);
+    float sterkte = g * mix(1.25, 1.2, inKamer) * beeld * licht * vH * mistVoor(vD) / (1.0 + o * o * 1.5);
 
     // Holografische glans, als dunne film: kleur hangt af van kijkhoek en plek
     // en licht alleen op binnen een band van hoeken. Draait de camera, dan loopt het spectrum mee.
@@ -307,7 +325,11 @@ export const vlakFrag = /* glsl */ `
     vec3 spectrum = 0.5 + 0.5 * cos(6.28318 * (fase + vec3(0.0, 0.33, 0.67)));
     float flits = 1.0 - smoothstep(0.0, 0.3, abs(ndv - 0.4));
     flits *= (0.55 + 0.45 * sin(dot(vW, vec3(0.31, 0.17, 0.23)) + uTime * 0.1)) * uHolo * (1.0 - vVast * 0.9);
-    vec3 kleur = mix(uKleur, spectrum * 1.7, flits * 0.75);
+    // In een kamer glanst de film in de kleur van die kamer, met een restje van het spectrum erin.
+    spectrum = mix(spectrum, eigen * (0.55 + 0.5 * spectrum), 0.82 * inKamer);
+    // Dicht bij de lamp warm wit, daarbuiten de kleur van de kamer.
+    vec3 basisKleur = mix(uKleur, mix(eigen, vec3(1.0, 0.86, 0.66), smoothstep(0.1, 0.75, lampK)), inKamer * 0.8);
+    vec3 kleur = mix(basisKleur, spectrum * 1.7, flits * 0.75);
 
 
     vec3 c = mix(uNacht, kleur, clamp(sterkte, 0.0, 1.0));
@@ -345,6 +367,7 @@ export const vlakFrag = /* glsl */ `
                   + vec3(1.0, 0.92, 0.75) * glans * 1.6
                   + GOUD * rand * 0.7;
       metaal = mix(metaal, metaal * spectrum * 1.8, flits * 0.4);
+      metaal *= mix(1.0, 0.7 * beeld, inKamer);
       c = metaal * mistVoor(vD) + uNacht * (1.0 - mistVoor(vD)) / (1.0 + o * o * 0.8);
     }
     // In de verte lost alles op in nevel, laag in de kloof wat dikker; daaroverheen drijvende mist.

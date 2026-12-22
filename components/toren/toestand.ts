@@ -15,6 +15,7 @@ export const toren = {
   contactOnder: -1,
   open: -1,
   openF: 0,
+  ooitOpen: false, // zodra er een kader open is geweest, verdwijnt de hint
   lees: 0,
   leesDoel: 0,
   leesMax: 0,

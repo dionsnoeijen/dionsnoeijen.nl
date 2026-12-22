@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { KADER_MAAT, kaderPlek } from "./geometrie";
 import { KADERS } from "./kaders";
+import KaderTekening from "./KaderTekening";
 import { GAAS_HEX } from "./kleuren";
 import { toren } from "./toestand";
 import { uitVoor } from "./uit";
@@ -54,6 +55,7 @@ export default function Kaders() {
                   </Text>
                 </>
               )}
+              {kader.tekening && <KaderTekening soort={kader.tekening} kamer={i} index={KADERS.slice(0, i).flat().length + j} koppel={registreer(i, 1)} />}
               {!kader.logo && (
                 <Text ref={registreer(i, 1)} font={FONT} fontSize={0.2} color={GAAS_HEX} anchorX="left" anchorY="top" maxWidth={w - 0.32} position={[x0, h / 2 - 0.42, 0.04]}>
                   {kader.titel || " "}
