@@ -17,6 +17,7 @@ const persoon = {
   url: "https://dionsnoeijen.nl",
   image: "https://dionsnoeijen.nl/contact/dion.jpg",
   email: "mailto:dion@polysynergy.com",
+  telephone: "+31621819181",
   address: { "@type": "PostalAddress", streetAddress: "Orion 4", postalCode: "5505 VM", addressLocality: "Veldhoven", addressCountry: "NL" },
   worksFor: { "@type": "Organization", name: "PolySynergy", url: "https://polysynergy.com" },
 };

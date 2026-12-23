@@ -11,9 +11,11 @@ import { toren } from "./toestand";
 
 const FONT = "/fonts/Geist-Regular.ttf";
 type Tekst = { fillOpacity: number };
+// Tekstblok met de gegevens: afstand vanaf de bovenrand van het kader, en de hoogte van een regel.
+const REGELS_TOP = 0.85, LETTER = 0.12, REGEL = 1.55;
 
 // Contact bij de laatste stop: links de foto, rechts de gegevens, als kaders in de scene
-// met dezelfde lichtrand als de kaders in de kamers. Klik op de gegevens opent de mail.
+// met dezelfde lichtrand als de kaders in de kamers. Klik op het telefoonnummer belt, de rest opent de mail.
 export default function ContactKaders() {
   const plekken = useMemo(() => CONTACT_KADERS.map((_, i) => contactPlek(i)), []);
   const staand = useMemo(() => CONTACT_KADERS.map((_, i) => contactPlek(i, true)), []);
@@ -28,12 +30,25 @@ export default function ContactKaders() {
     return t;
   }, []);
   const mail = CONTACT.regels.find((r) => r.includes("@"));
+  const telRij = CONTACT.regels.findIndex((r) => r.startsWith("+"));
 
   useEffect(() => {
-    const klik = () => { if (toren.contactOnder === 1 && mail) window.location.href = `mailto:${mail}`; };
+    const ray = new THREE.Raycaster();
+    const klik = (e: MouseEvent) => {
+      const kader = kaders.current[1];
+      if (toren.contactOnder !== 1 || !kader || !toren.camera) return;
+      // Op welke regel is er geklikt? Iets ruimer naar boven, zodat een duim het nummer makkelijk raakt.
+      ray.setFromCamera(new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1), toren.camera);
+      const raak = ray.intersectObject(kader.children[0])[0];
+      if (raak && telRij >= 0) {
+        const rij = (CONTACT_KADERS[1].h / 2 - REGELS_TOP - kader.worldToLocal(raak.point).y) / (LETTER * REGEL);
+        if (rij > telRij - 0.6 && rij < telRij + 1) { window.location.href = `tel:${CONTACT.regels[telRij].replace(/\s/g, "")}`; return; }
+      }
+      if (mail) window.location.href = `mailto:${mail}`;
+    };
     window.addEventListener("click", klik);
     return () => window.removeEventListener("click", klik);
-  }, [mail]);
+  }, [mail, telRij]);
 
   useFrame(({ camera }) => {
     // Liggend naast elkaar, staand groter onder elkaar.
@@ -84,7 +99,7 @@ export default function ContactKaders() {
         <Text ref={registreer} font={FONT} fontSize={0.2} letterSpacing={0.1} color="#ecebe6" anchorX="left" anchorY="top" position={[-B.w / 2 + 0.22, B.h / 2 - 0.42, 0.02]} fillOpacity={0}>
           DION SNOEIJEN
         </Text>
-        <Text ref={registreer} font={FONT} fontSize={0.12} lineHeight={1.55} color="#ecebe6" anchorX="left" anchorY="top" position={[-B.w / 2 + 0.22, B.h / 2 - 0.85, 0.02]} fillOpacity={0}>
+        <Text ref={registreer} font={FONT} fontSize={LETTER} lineHeight={REGEL} color="#ecebe6" anchorX="left" anchorY="top" position={[-B.w / 2 + 0.22, B.h / 2 - REGELS_TOP, 0.02]} fillOpacity={0}>
           {regels.join("\n")}
         </Text>
       </group>

@@ -5,7 +5,7 @@ import { POSES } from "./camera";
 // Op een staand scherm (telefoon) staan ze groter onder elkaar, anders is de tekst onleesbaar klein.
 export const CONTACT_KADERS = [
   { code: "C.A", w: 2.15, h: 2.7, x: -2.6, y: -0.75, staand: { x: 0, y: 3.3, s: 1.7 } },
-  { code: "C.B", w: 3.3, h: 2.1, x: 1.75, y: -1.05, staand: { x: 0, y: -2.3, s: 2.35 } },
+  { code: "C.B", w: 3.3, h: 2.25, x: 1.75, y: -0.975, staand: { x: 0, y: -2.3, s: 2.35 } },
 ];
 export const isStaand = (aspect: number) => aspect < 0.9;
 const AFSTAND = 10;
