@@ -284,6 +284,31 @@ export const vlakFrag = /* glsl */ `
     return h;
   }
 
+  // Steen als een haperend beeld: horizontale strepen in de toon, verweerde vlekken en hier en daar
+  // een gekleurd blokje. Fijne strepen vervagen in de verte, anders gaan ze flikkeren.
+  vec3 steenKleur(vec2 st, vec3 nz, float toon, float lampK, float g, vec3 eigen) {
+    float rij = floor(st.y * 38.0);
+    float fijn = 1.0 - smoothstep(0.35, 0.9, fwidth(st.y * 38.0));
+    float streep = mix(0.5, ruis(st.x * 1.7 + hash(vec2(rij, 5.0)) * 90.0), fijn);
+    float vlek = mRuis(vec3(st * 0.9, 3.0)) * 0.6 + mRuis(vec3(st * 3.7, 9.0)) * 0.4;
+    float vorm = 0.2 + 0.1 * nz.y + 0.62 * toon + 0.12 * min(lampK, 1.0);
+    float t = vorm * (0.62 + 0.4 * streep + 0.34 * (vlek - 0.5));
+    // Uitgevallen regels: donkere, korte onderbrekingen in de steen.
+    // Ze zitten in zwermen bij elkaar, zodat het slijtage is en geen metselwerk.
+    float zwerm = smoothstep(0.45, 0.75, mRuis(vec3(st * vec2(0.35, 0.8), 21.0)));
+    float gat = smoothstep(0.62, 0.72, ruis(st.x * 1.3 + hash(vec2(rij, 2.0)) * 70.0));
+    t *= 1.0 - 0.7 * fijn * gat * zwerm;
+    // De arcering blijft: donker gegraveerd waar het licht valt.
+    t *= 1.0 - 0.38 * clamp(g * 1.6, 0.0, 1.0);
+    t = t / (1.0 + 0.45 * t * t);   // vlak onder de lamp niet uitbijten
+    vec3 k = mix(vec3(0.88, 0.9, 0.93), eigen, 0.07) * t;
+    vec2 cel = vec2(floor(st.x * 3.4), floor(st.y * 13.0));
+    float tik = floor(uTime * 0.7 + hash(cel) * 11.0);
+    float aan = step(0.9955, hash(cel + tik * 0.37));
+    vec3 tint = 0.5 + 0.5 * cos(6.28318 * (hash(cel + 4.2) + vec3(0.0, 0.33, 0.67)));
+    return mix(k, tint * 0.95, aan * 0.85);
+  }
+
   void main() {
     // Dichtbij de camera lost het vlak gerasterd op, zodat er niets hard voor de lens hangt.
     float korrel = hash(gl_FragCoord.xy);
@@ -333,6 +358,13 @@ export const vlakFrag = /* glsl */ `
 
 
     vec3 c = mix(uNacht, kleur, clamp(sterkte, 0.0, 1.0));
+
+    // In de kamers is de toren zelf massief: bleke, koele steen met de arcering erin gegraveerd.
+    // De panelen van de kaders (vH laag), het landschap en het startbeeld blijven getekend.
+    float steen = inKamer * step(0.2, vH);
+    if (steen > 0.001) {
+      c = mix(c, steenKleur(st, nz, toon, lampK, g, eigen) * beeld * mistVoor(vD), steen);
+    }
     c += GOUD * rand * 0.4 * mistVoor(vD);
 
     // Massief goud: een "echt" object tussen de getekende abstractie. Metaal met licht, glans,
@@ -361,7 +393,8 @@ export const vlakFrag = /* glsl */ `
       float fres = 0.6 + 0.4 * pow(1.0 - ndv, 4.0);
       float borstel = 0.75 + 0.25 * ruis(st.x * 42.0 + hash(vec2(floor(st.y * 70.0), 3.1)) * 9.0);
       borstel *= 0.9 + 0.1 * hash(floor(st * 240.0));
-      vec3 basis = vec3(1.0, 0.7, 0.26);
+      // Naast de bleke steen in de kamers is het goud stiller: champagne in plaats van oranje.
+      vec3 basis = mix(vec3(1.0, 0.7, 0.26), vec3(0.86, 0.7, 0.46), inKamer);
       vec3 metaal = basis * (0.02 + diff * 0.16 + lamp * 0.22) * borstel
                   + basis * omgeving * fres * borstel
                   + vec3(1.0, 0.92, 0.75) * glans * 1.6

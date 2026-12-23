@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
 import { bouwToren } from "./geometrie";
-import { pose, STOPS } from "./camera";
+import { pose, STOP_SVH, STOPS } from "./camera";
 import Kaders from "./Kaders";
 import Kaart from "./Kaart";
 import GoudenBol from "./GoudenBol";
@@ -186,13 +186,13 @@ function Rig({ onKlaar }: { onKlaar: () => void }) {
   const laatsteOpen = useRef(-1);
 
   useEffect(() => {
-    // Eén stop is 150svh. Svh verandert niet als de adresbalk op een telefoon in- of uitschuift,
+    // Eén stop is STOP_SVH. Svh verandert niet als de adresbalk op een telefoon in- of uitschuift,
     // dus de camera springt niet meer bij het wisselen van richting.
     const meter = document.createElement("div");
     meter.style.cssText = "position:absolute;top:0;height:100svh;width:0;visibility:hidden;pointer-events:none";
     document.body.appendChild(meter);
     const scroll = () => {
-      const stop = meter.offsetHeight * 1.5 || window.innerHeight * 1.5;
+      const stop = (meter.offsetHeight || window.innerHeight) * (STOP_SVH / 100);
       toren.doel = Math.min(STOPS - 1, Math.max(0, window.scrollY / stop));
     };
     const beweeg = (e: PointerEvent) => {

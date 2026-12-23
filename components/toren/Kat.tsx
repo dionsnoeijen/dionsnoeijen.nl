@@ -49,13 +49,14 @@ interface Actie {
 
 // De toestand van de kat leeft buiten React: hij verandert elk frame.
 export const nieuweKat = () => ({
-  pos: new THREE.Vector3(...punt(KAMER_HOEKEN[0] + 0.7, RING, kamerY(0))),
+  pos: new THREE.Vector3(...punt(KAMER_HOEKEN[0] - 0.25, 3.8, kamerY(0))),
   kop: 0,
   kamer: 0,
   opTrap: false,
+  netBinnen: false, // net van de trap: eerst naar voren lopen
   modus: "zit" as Modus,
   wachtrij: [] as Actie[],
-  nu: null as Actie | null,
+  nu: { soort: "zit", duur: 5 } as Actie | null,
   fase: 0,
   zitF: 1,
   sprongF: 0,
@@ -76,7 +77,7 @@ function doelKamer() {
   return kat.doel;
 }
 
-const LOOP = 0.85, REN = 2.4, TRAP_REN = 4; // maximale snelheden, m/s
+const LOOP = 0.85, REN = 2.4, TRAP_REN = 6; // maximale snelheden, m/s
 const OPTREK = 2.2, REM = 3.5; // m/s²
 // Snelheid bijsturen richting v, en op tijd afremmen voor een doel op afstand rest.
 function versnel(v: number, rest: number, dt: number) {
@@ -108,15 +109,15 @@ function naarRing(): Actie[] {
 function planRondscharrelen(k: number): Actie[] {
   const y = kamerY(k), hk = KAMER_HOEKEN[k];
   const kans = rnd();
-  if (kans < 0.45) {
+  if (kans < 0.6) {
     // Rondlopen, vooral in het voorste deel van de kamer waar je hem ziet.
-    const ao = hk + (rnd() - 0.5) * 2.0, r = 3.0 + rnd() * 2.0;
+    const ao = hk + (rnd() - 0.5) * 1.6, r = 3.0 + rnd() * 2.0;
     const plan: Actie[] = [];
     if (Math.hypot(kat.pos.x, kat.pos.z) < 2.9) plan.push({ soort: "boog", hoek: ao, r: RING, v: LOOP });
     plan.push({ soort: "naar", p: punt(ao, r, y), v: LOOP }, { soort: "zit", duur: 1.5 + rnd() * 4 });
     return plan;
   }
-  if (kans < 0.7) {
+  if (kans < 0.8) {
     if (k === 2 && rnd() < 0.6) {
       // De tribune op, tree voor tree, en weer af.
       const ao = hk + Math.PI + (rnd() - 0.5) * 1.8;
@@ -160,6 +161,36 @@ function planRondscharrelen(k: number): Actie[] {
 
 function trapPunt(y: number): V3 {
   return punt(trapHoek(y), TRAP_R, y + OP_TREDE);
+}
+
+// Buiten beeld boven of onder de camera (in een kamer kijk je ruwweg 4,5 m omhoog en 6,3 m omlaag).
+function buitenBeeld(y: number) {
+  if (!toren.camera) return false;
+  const d = y - toren.camera.position.y;
+  return d > 4.9 || d < -6.3;
+}
+
+// De bezoeker is sneller beneden dan de kat. Ziet niemand hem, dan slaat hij het lange stuk trap over
+// en komt net buiten beeld de trap van de nieuwe kamer op, zodat je hem ziet binnenrennen.
+function kortAf(doelY: number) {
+  if (kat.nu?.soort === "sprong") return;
+  const start = doelY + (kat.pos.y > doelY ? 7.3 : -5);
+  if (Math.abs(kat.pos.y - doelY) < Math.abs(start - doelY) + 1 || !buitenBeeld(kat.pos.y) || !buitenBeeld(start)) return;
+  kat.pos.set(...trapPunt(start));
+  kat.opTrap = true;
+  kat.snelheid = TRAP_REN * 0.6;
+  kat.nu = null;
+  kat.wachtrij = [{ soort: "trap" }, { soort: "uittrap" }];
+}
+
+// Net binnen: meteen naar voren, waar je hem ziet, en daar even gaan zitten.
+function planAankomst(k: number): Actie[] {
+  const ao = KAMER_HOEKEN[k] + (rnd() - 0.5) * 0.7;
+  return [
+    { soort: "boog", hoek: ao, r: RING, v: REN },
+    { soort: "naar", p: punt(ao, 3.6 + rnd() * 0.8, kamerY(k)), v: LOOP * 1.4 },
+    { soort: "zit", duur: 4 + rnd() * 3 },
+  ];
 }
 
 const _a = new THREE.Vector3();
@@ -235,6 +266,7 @@ function voerUit(a: Actie, dt: number): boolean {
         kat.opTrap = false;
         // De verdieping waar hij werkelijk landt; is het doel intussen veranderd, dan neemt hij opnieuw de trap.
         kat.kamer = Math.min(2, Math.max(0, Math.round(-y1 / 14)));
+        kat.netBinnen = true;
       }
       return f >= 1;
     }
@@ -276,8 +308,12 @@ function denk(dt: number) {
     kat.nu = null;
     kat.wachtrij = planNaarKamer(kat.kamer);
   }
+  if (doel !== kat.kamer) kortAf(kamerY(doel));
   if (!kat.nu) {
-    if (kat.wachtrij.length === 0) kat.wachtrij = planRondscharrelen(kat.kamer);
+    if (kat.wachtrij.length === 0) {
+      kat.wachtrij = kat.netBinnen ? planAankomst(kat.kamer) : planRondscharrelen(kat.kamer);
+      kat.netBinnen = false;
+    }
     kat.nu = kat.wachtrij.shift()!;
   }
   if (voerUit(kat.nu, dt)) kat.nu = null;
@@ -440,6 +476,9 @@ export function poseer(d: Delen, k: KatToestand, t: number, dt: number, camera: 
     }
 }
 
+// Voor controle in de browser.
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") Object.assign(window, { __kat: kat, __toren: toren });
+
 export default function Kat() {
   const groep = useRef<THREE.Group>(null);
   const delen = useRef<Delen | null>(null);
@@ -470,7 +509,8 @@ export default function Kat() {
     const dt = Math.min(dtRuw, 0.1);
     const t = clock.getElapsedTime();
     groep.current.visible = uitVoor(toren.u) < 0.08;
-    denk(dt);
+    // Zolang de toren nog niet staat blijft hij vooraan zitten wachten, zodat hij er is als je binnenkomt.
+    if (groep.current.visible || kat.kamer !== 0 || doelKamer() !== 0) denk(dt);
 
     poseer(d, kat, t, dt, toren.camera);
   });

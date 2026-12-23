@@ -10,6 +10,8 @@ export const POSES: Pose[] = [
 ];
 
 export const STOPS = POSES.length;
+// Scrollafstand tussen twee stops, in svh.
+export const STOP_SVH = 90;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const klem = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
